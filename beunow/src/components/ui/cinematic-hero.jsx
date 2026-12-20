@@ -8,6 +8,7 @@ import '../../styles/cinematic-hero.css';
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true });
 }
 
 const DH_WAVE_PATH =
@@ -29,6 +30,7 @@ function PurpleDitherWave({ children }) {
 
   return (
     <div className="ch-wave">
+      <div className="ch-wave-mobile-bg" aria-hidden="true" />
       <svg
         className="ch-wave-art"
         viewBox="0 0 1280 760"
@@ -189,8 +191,12 @@ export function CinematicHero({
   const mockupRef = useRef(null);
   const rafRef = useRef(0);
 
-  // Subtle mouse-tracking lighting + 3D tilt on iPhone mockup
+  // Subtle mouse-tracking lighting + 3D tilt ONLY on fine-pointer desktops (zero touch overhead)
   useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+    if (!finePointer.matches) return undefined;
+
     const handleMouseMove = (e) => {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = requestAnimationFrame(() => {
@@ -220,131 +226,146 @@ export function CinematicHero({
     };
   }, []);
 
-  // GSAP ScrollTrigger Timeline
+  // GSAP ScrollTrigger Timeline (GPU transform/opacity only — zero blur/reflow lag!)
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return undefined;
 
-    const getCollapsedMetrics = () => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const mobile = vw < 768;
-      return {
-        width: mobile ? vw * 0.92 : vw * 0.84,
-        height: mobile ? vh * 0.88 : vh * 0.84,
-        borderRadius: mobile ? 26 : 38,
-      };
-    };
+    const mm = gsap.matchMedia();
 
-    const initial = getCollapsedMetrics();
+    mm.add(
+      {
+        isDesktop: '(min-width: 769px)',
+        isMobile: '(max-width: 768px)',
+      },
+      (context) => {
+        const { isMobile } = context.conditions;
+        const startScale = isMobile ? 0.9 : 0.84;
+        const startRadius = isMobile ? '24px' : '38px';
 
-    const ctx = gsap.context(() => {
-      gsap.set('.ch-text-track', { autoAlpha: 0, y: 40, scale: 0.92 });
-      gsap.set('.ch-text-days', { autoAlpha: 0, y: 30, scale: 0.94 });
-      gsap.set('.ch-main-card', {
-        y: window.innerHeight + 160,
-        width: initial.width,
-        height: initial.height,
-        borderRadius: `${initial.borderRadius}px`,
-        autoAlpha: 1,
-      });
-      gsap.set(
-        ['.ch-card-left', '.ch-card-right', '.ch-mockup-wrap', '.ch-floating-badge', '.ch-phone-item'],
-        { autoAlpha: 0 }
-      );
-      gsap.set('.ch-cta-wrapper', { autoAlpha: 0, scale: 0.9, filter: 'blur(18px)' });
+        gsap.set('.ch-text-track', { autoAlpha: 0, y: 32, scale: 0.95 });
+        gsap.set('.ch-text-days', { autoAlpha: 0, y: 24, scale: 0.96 });
+        gsap.set('.ch-main-card', {
+          y: window.innerHeight + 120,
+          scale: startScale,
+          borderRadius: startRadius,
+          autoAlpha: 1,
+          force3D: true,
+        });
+        gsap.set(
+          ['.ch-card-left', '.ch-card-right', '.ch-mockup-wrap', '.ch-floating-badge', '.ch-phone-item'],
+          { autoAlpha: 0, force3D: true }
+        );
+        gsap.set('.ch-cta-wrapper', { autoAlpha: 0, scale: 0.94, force3D: true });
 
-      // Reveal opening tagline immediately once scrolled into view
-      gsap.to(['.ch-text-track', '.ch-text-days'], {
-        autoAlpha: 1,
-        y: 0,
-        scale: 1,
-        duration: 0.9,
-        stagger: 0.14,
-        ease: 'expo.out',
-        scrollTrigger: {
-          trigger: track,
-          start: 'top 75%',
-          once: true,
-        },
-      });
-
-      const scrollTl = gsap.timeline({
-        scrollTrigger: {
-          trigger: track,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: 0.85,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      scrollTl
-        .to(
-          ['.ch-hero-text-wrapper', '.ch-bg-grid'],
-          { scale: 1.08, filter: 'blur(12px)', opacity: 0.16, ease: 'power2.inOut', duration: 1.6 },
-          0
-        )
-        .to('.ch-main-card', { y: 0, ease: 'power3.inOut', duration: 1.8 }, 0)
-        .to('.ch-main-card', { width: '100%', height: '100%', borderRadius: '0px', ease: 'power3.inOut', duration: 1.2 }, 'expand')
-        .fromTo(
-          '.ch-mockup-wrap',
-          { y: 180, autoAlpha: 0, scale: 0.72 },
-          { y: 0, autoAlpha: 1, scale: 1, ease: 'expo.out', duration: 1.8 },
-          '-=0.6'
-        )
-        .fromTo(
-          '.ch-phone-item',
-          { y: 24, autoAlpha: 0 },
-          { y: 0, autoAlpha: 1, stagger: 0.1, ease: 'power2.out', duration: 1 },
-          '-=1.1'
-        )
-        .to('.ch-progress-ring', { strokeDashoffset: 18, duration: 1.4, ease: 'power3.inOut' }, '-=1.0')
-        .to('.ch-counter-val', { innerHTML: metricValue, snap: { innerHTML: 1 }, duration: 1.4, ease: 'expo.out' }, '-=1.4')
-        .fromTo(
-          '.ch-floating-badge',
-          { y: 50, autoAlpha: 0, scale: 0.85 },
-          { y: 0, autoAlpha: 1, scale: 1, ease: 'back.out(1.4)', duration: 1.1, stagger: 0.15 },
-          '-=1.2'
-        )
-        .fromTo('.ch-card-left', { x: -40, autoAlpha: 0 }, { x: 0, autoAlpha: 1, ease: 'power3.out', duration: 1.1 }, '-=1.1')
-        .fromTo('.ch-card-right', { x: 40, autoAlpha: 0 }, { x: 0, autoAlpha: 1, ease: 'power3.out', duration: 1.1 }, '<')
-        .to({}, { duration: 1.6 })
-        .set('.ch-hero-text-wrapper', { autoAlpha: 0 })
-        .set('.ch-cta-wrapper', { autoAlpha: 1 })
-        // Keep backdrop-filter badges free of Z-axis animations to prevent compositor glitches
-        .to(['.ch-mockup-wrap', '.ch-card-left', '.ch-card-right'], {
-          scale: 0.9,
-          y: -30,
-          autoAlpha: 0,
-          ease: 'power2.in',
-          duration: 1.0,
-        }, 'outro')
-        .to('.ch-floating-badge', {
-          scale: 0.9,
-          y: -30,
-          autoAlpha: 0,
-          ease: 'power2.in',
-          duration: 1.0,
-        }, 'outro')
-        .to('.ch-main-card', {
-          y: () => -window.innerHeight - 160,
-          ease: 'power3.in',
-          duration: 1.4,
-        }, 'pullback')
-        .to('.ch-cta-wrapper', {
+        // Reveal opening tagline cleanly once scrolled into view
+        gsap.to(['.ch-text-track', '.ch-text-days'], {
+          autoAlpha: 1,
+          y: 0,
           scale: 1,
-          filter: 'blur(0px)',
-          ease: 'expo.out',
-          duration: 1.4,
-        }, 'pullback')
-        .to({}, { duration: 0.8 });
-    }, track);
+          duration: isMobile ? 0.65 : 0.85,
+          stagger: 0.12,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: track,
+            start: 'top 78%',
+            once: true,
+          },
+        });
+
+        const scrollTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: track,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: isMobile ? 0.35 : 0.7,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        scrollTl
+          .to(
+            ['.ch-hero-text-wrapper', '.ch-bg-grid'],
+            {
+              scale: 1.06,
+              opacity: 0.14,
+              ease: 'power2.inOut',
+              duration: 1.4,
+            },
+            0
+          )
+          .to('.ch-main-card', { y: 0, ease: 'power3.inOut', duration: 1.5 }, 0)
+          .to(
+            '.ch-main-card',
+            { scale: 1, borderRadius: '0px', ease: 'power2.inOut', duration: 1.1 },
+            'expand'
+          )
+          .fromTo(
+            '.ch-mockup-wrap',
+            { y: isMobile ? 80 : 150, autoAlpha: 0, scale: isMobile ? 0.86 : 0.76 },
+            { y: 0, autoAlpha: 1, scale: 1, ease: 'power3.out', duration: 1.4 },
+            '-=0.55'
+          )
+          .fromTo(
+            '.ch-phone-item',
+            { y: 18, autoAlpha: 0 },
+            { y: 0, autoAlpha: 1, stagger: isMobile ? 0.06 : 0.09, ease: 'power2.out', duration: 0.8 },
+            '-=0.95'
+          )
+          .to('.ch-progress-ring', { strokeDashoffset: 18, duration: 1.1, ease: 'power2.inOut' }, '-=0.9')
+          .to(
+            '.ch-counter-val',
+            { innerHTML: metricValue, snap: { innerHTML: 1 }, duration: 1.1, ease: 'power2.out' },
+            '-=1.1'
+          )
+          .fromTo(
+            '.ch-floating-badge',
+            { y: 36, autoAlpha: 0, scale: 0.88 },
+            { y: 0, autoAlpha: 1, scale: 1, ease: 'power3.out', duration: 0.9, stagger: 0.12 },
+            '-=0.95'
+          )
+          .fromTo('.ch-card-left', { x: isMobile ? 0 : -34, y: isMobile ? 20 : 0, autoAlpha: 0 }, { x: 0, y: 0, autoAlpha: 1, ease: 'power3.out', duration: 0.95 }, '-=0.9')
+          .fromTo('.ch-card-right', { x: isMobile ? 0 : 34, y: isMobile ? -16 : 0, autoAlpha: 0 }, { x: 0, y: 0, autoAlpha: 1, ease: 'power3.out', duration: 0.95 }, '<')
+          .to({}, { duration: isMobile ? 0.9 : 1.4 })
+          .set('.ch-hero-text-wrapper', { autoAlpha: 0 })
+          .set('.ch-cta-wrapper', { autoAlpha: 1 })
+          .to(
+            ['.ch-mockup-wrap', '.ch-card-left', '.ch-card-right', '.ch-floating-badge'],
+            {
+              scale: 0.92,
+              y: -26,
+              autoAlpha: 0,
+              ease: 'power2.in',
+              duration: 0.85,
+            },
+            'outro'
+          )
+          .to(
+            '.ch-main-card',
+            {
+              y: () => -window.innerHeight - 120,
+              ease: 'power3.in',
+              duration: 1.2,
+            },
+            'pullback'
+          )
+          .to(
+            '.ch-cta-wrapper',
+            {
+              scale: 1,
+              ease: 'power3.out',
+              duration: 1.15,
+            },
+            'pullback'
+          )
+          .to({}, { duration: 0.65 });
+      }
+    );
 
     const refreshId = requestAnimationFrame(() => ScrollTrigger.refresh());
     return () => {
       cancelAnimationFrame(refreshId);
-      ctx.revert();
+      mm.revert();
     };
   }, [metricValue, scrollDistancePx]);
 
@@ -352,7 +373,7 @@ export function CinematicHero({
     <section
       ref={trackRef}
       className="ch-track"
-      style={{ height: `calc(100svh + ${scrollDistancePx}px)` }}
+      style={{ '--ch-scroll-dist': `${scrollDistancePx}px` }}
       aria-label="BEUNOW AI Workforce Showcase"
     >
       <div className="ch-sticky">

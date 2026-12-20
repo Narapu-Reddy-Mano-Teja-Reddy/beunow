@@ -5,6 +5,7 @@
 .ch-track {
   position: relative;
   width: 100%;
+  height: calc(100svh + var(--ch-scroll-dist, 2800px));
   background: linear-gradient(145deg, #efe4ff 0%, #dfd0ff 50%, #f1e8ff 100%);
 }
 
@@ -216,6 +217,19 @@
   pointer-events: none;
 }
 
+.ch-wave-mobile-bg {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(139, 49, 245, 0.72) 0%, rgba(81, 0, 181, 0.45) 45%, transparent 78%),
+    radial-gradient(circle, rgba(201, 167, 255, 0.22) 1px, transparent 1.2px);
+  background-size: 100% 100%, 10px 10px;
+  mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
+}
+
 .ch-wave-deep,
 .ch-wave-top {
   stop-color: #5100b5;
@@ -343,11 +357,15 @@
 
 .ch-main-card {
   position: relative;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: auto;
+  will-change: transform;
+  transform: translateZ(0);
   background: linear-gradient(145deg, #2b115c 0%, #140b2d 52%, #090614 100%);
   box-shadow:
     0 40px 100px -20px rgba(23, 19, 43, 0.68),
@@ -848,6 +866,59 @@
   }
   .ch-badge-1 { left: -24px; top: 36px; }
   .ch-badge-2 { right: -24px; bottom: 44px; }
+}
+
+@media (max-width: 768px) {
+  .ch-track {
+    height: calc(100svh + 1500px);
+  }
+  /* Drop expensive SVG feTurbulence / blur filters on mobile for 60 FPS */
+  .ch-film-grain,
+  .ch-wave-art,
+  .ch-card-sheen {
+    display: none;
+  }
+  .ch-wave-mobile-bg {
+    display: block;
+  }
+  .ch-bg-grid {
+    opacity: 0.45;
+  }
+  .ch-text-days,
+  .ch-brand-sculpt {
+    filter: none;
+  }
+  .ch-move-aura {
+    animation: none;
+    filter: blur(7px);
+    opacity: 0.72;
+  }
+  .ch-move-ring-svg {
+    filter: drop-shadow(0 0 6px rgba(139, 49, 245, 0.65));
+  }
+  .ch-move-beam-2 {
+    display: none;
+  }
+  .ch-main-card {
+    box-shadow: 0 20px 50px -16px rgba(23, 19, 43, 0.55);
+  }
+  .ch-iphone-bezel {
+    box-shadow:
+      inset 0 0 0 2px #6b5f86,
+      inset 0 0 0 6px #08060f,
+      0 22px 44px -12px rgba(0, 0, 0, 0.72);
+  }
+  .ch-floating-badge {
+    background: rgba(34, 15, 70, 0.94);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: 0 0 0 1px rgba(201, 167, 255, 0.28), 0 12px 24px rgba(0, 0, 0, 0.45);
+  }
+  .ch-btn-dark {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(23, 19, 43, 0.94);
+  }
 }
 
 @media (max-width: 520px) {
