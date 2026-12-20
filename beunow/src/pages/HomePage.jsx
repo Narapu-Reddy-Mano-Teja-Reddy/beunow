@@ -26,6 +26,8 @@ import DynamicIcon from '../components/DynamicIcon';
 import CTABanner from '../components/CTABanner';
 import SingularityCore from '../components/ui/singularity';
 import ShinyButton from '../components/ui/shiny-button';
+import PendulumWipeHero from '../components/ui/pendulum-wipe-hero';
+import CinematicHero from '../components/ui/cinematic-hero';
 
 const fadeUp = {
   initial: { opacity: 0, y: 20 },
@@ -384,6 +386,26 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* 4B. INTERACTIVE PENDULUM PROBLEM → SOLUTION WIPE (Full Screen) */}
+      <section className="section-white" style={{ paddingTop: 48, paddingBottom: 0 }}>
+        <div className="container">
+          <motion.div className="section-header" style={{ marginBottom: 32, maxWidth: 820 }} {...fadeUp}>
+            <span className="eyebrow-pill" style={{ marginBottom: 12 }}>
+              Before vs. After
+            </span>
+            <h2>
+              Your Business Has Bigger Things to Do. Let AI Take Care of Everything in Between.
+            </h2>
+            <p>
+              From the smallest repetitive task to your everyday business workflows, BEUNOW brings
+              intelligent automation together so progress never has to wait.
+            </p>
+          </motion.div>
+        </div>
+
+        <PendulumWipeHero height="100svh" />
+      </section>
+
       {/* 5. AI AGENT SHOWCASE */}
       <section className="section section-lavender">
         <div className="container">
@@ -457,49 +479,42 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6. INDUSTRY USE CASES PREVIEW */}
-      <section className="section section-white">
+      {/* 6. INDUSTRY USE CASES PREVIEW (Compact) */}
+      <section className="section-sm section-white">
         <div className="container">
-          <motion.div className="section-header" {...fadeUp}>
-            <span className="eyebrow-pill" style={{ marginBottom: 14 }}>
-              Industry Solutions
-            </span>
-            <h2>Practical AI workflows for real teams</h2>
-            <p>
-              See how BEUNOW adapts to the exact inquiries, bookings, and operations your industry
-              runs every day.
-            </p>
+          <motion.div className="solutions-compact-header" {...fadeUp}>
+            <div>
+              <span className="eyebrow-pill" style={{ marginBottom: 10 }}>
+                Industry Solutions
+              </span>
+              <h2>Practical AI workflows for real teams</h2>
+              <p>
+                See how BEUNOW adapts to the inquiries, bookings, and operations your industry
+                runs every day.
+              </p>
+            </div>
+            <Link to="/solutions" className="btn btn-secondary btn-sm">
+              Explore All 9 <ArrowRight size={15} />
+            </Link>
           </motion.div>
 
-          <div className="grid-3">
+          <div className="solutions-compact-grid">
             {previewSolutions.map((sol) => (
-              <motion.div
+              <Link
                 key={sol.id}
-                className="card card-interactive solution-card"
-                {...fadeUp}
+                to={`/solutions#${sol.id}`}
+                className="solution-compact-card"
               >
-                <div className="solution-icon">
-                  <DynamicIcon name={sol.icon} size={24} />
-                </div>
-                <h3 style={{ fontSize: 19, fontWeight: 700 }}>{sol.title}</h3>
-                <p style={{ fontSize: 14.5, color: 'var(--ink-500)', lineHeight: 1.55 }}>
-                  {sol.tagline}
-                </p>
-                <Link
-                  to={`/solutions#${sol.id}`}
-                  className="product-learn-link"
-                  style={{ marginTop: 'auto' }}
-                >
-                  Explore workflow <ArrowRight size={14} />
-                </Link>
-              </motion.div>
+                <span className="solution-compact-icon">
+                  <DynamicIcon name={sol.icon} size={19} />
+                </span>
+                <span className="solution-compact-copy">
+                  <span className="solution-compact-title">{sol.title}</span>
+                  <span className="solution-compact-desc">{sol.tagline}</span>
+                </span>
+                <ChevronRight size={17} className="solution-compact-arrow" />
+              </Link>
             ))}
-          </div>
-
-          <div style={{ textAlign: 'center', marginTop: 32 }}>
-            <Link to="/solutions" className="btn btn-secondary">
-              Explore All 9 Industry Solutions <ArrowRight size={16} />
-            </Link>
           </div>
         </div>
       </section>
@@ -576,6 +591,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* 8B. CINEMATIC 3D SCROLL SHOWCASE */}
+      <CinematicHero />
 
       {/* 9. INTERACTIVE SINGULARITY CORE SHOWCASE */}
       <section className="section-sm section-lavender">

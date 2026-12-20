@@ -6,6 +6,8 @@ export const BRAND = {
   website: 'https://beunow.tenspick.com',
   email: 'beunow@tenspick.com',
   emailHref: 'mailto:beunow@tenspick.com',
+  formRecipientEmail: 'tenspickofficial@gmail.com',
+  formEndpoint: 'https://formsubmit.co/ajax/tenspickofficial@gmail.com',
   phoneDisplay: '+91 7330863893',
   phoneShort: '7330863893',
   phoneHref: 'tel:+917330863893',

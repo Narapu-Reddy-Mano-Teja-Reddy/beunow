@@ -209,6 +209,7 @@ export default function SmokeWindFooter({
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -565,17 +566,47 @@ export default function SmokeWindFooter({
     };
   }, [word]);
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
-    if (!isEmail(value)) {
-      setError(value.trim() ? "That doesn't look like an email address." : 'Enter your email address.');
+    const cleaned = value.trim();
+    if (!isEmail(cleaned)) {
+      setError(cleaned ? "That doesn't look like an email address." : 'Enter your email address.');
       setDone(false);
       return;
     }
     setError('');
-    setDone(true);
-    onSubscribe?.(value.trim());
-    setValue('');
+    setSending(true);
+    try {
+      const endpoint = import.meta.env.VITE_ENQUIRY_API_URL || BRAND.formEndpoint;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          _subject: `[BEUNOW Updates] New subscriber — ${cleaned}`,
+          _template: 'table',
+          _captcha: 'false',
+          _replyto: cleaned,
+          'Form Type': 'Footer Newsletter Subscription',
+          Email: cleaned,
+          'Submitted At': new Date().toISOString(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success === 'false' || data.success === false) {
+        throw new Error('Could not subscribe right now.');
+      }
+      setDone(true);
+      onSubscribe?.(cleaned);
+      setValue('');
+    } catch {
+      setError(`Could not send automatically. Email ${BRAND.formRecipientEmail} directly.`);
+      setDone(false);
+    } finally {
+      setSending(false);
+    }
   }
 
   const rootStyle = {
@@ -644,8 +675,8 @@ export default function SmokeWindFooter({
                 aria-describedby="sm-msg"
                 className="sm-in"
               />
-              <button type="submit" className="sm-go">
-                Subscribe
+              <button type="submit" className="sm-go" disabled={sending}>
+                {sending ? 'Sending...' : 'Subscribe'}
               </button>
             </div>
             <p
@@ -653,7 +684,7 @@ export default function SmokeWindFooter({
               className={`sm-msg ${error ? 'is-err' : ''}`}
               role={error ? 'alert' : 'status'}
             >
-              {error || (done ? "Thanks — we'll keep you posted once newsletter delivery is enabled." : '')}
+              {error || (done ? "You're subscribed — we'll notify you when new AI agents launch." : '')}
             </p>
           </form>
         </div>

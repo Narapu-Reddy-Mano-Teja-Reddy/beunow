@@ -4,28 +4,51 @@ import { BRAND, SERVICE_OPTIONS } from '../data/siteData';
 import ShinyButton from './ui/shiny-button';
 
 /**
- * Backend-ready submission adapter.
- * When a backend endpoint (e.g., VITE_ENQUIRY_API_URL) is configured,
- * submissions POST directly as JSON. Otherwise, we persist locally for preview
- * and present an honest confirmation with direct email/call options.
+ * Sends every Contact & Book-a-Demo submission directly to
+ * `tenspickofficial@gmail.com` via FormSubmit AJAX (or a custom backend if
+ * `VITE_ENQUIRY_API_URL` is configured). Falls back to a prefilled mailto link
+ * if the network request cannot complete.
  */
 async function submitEnquiry(payload) {
-  const endpoint = import.meta.env.VITE_ENQUIRY_API_URL;
-  if (endpoint) {
+  const customEndpoint = import.meta.env.VITE_ENQUIRY_API_URL;
+  const endpoint = customEndpoint || BRAND.formEndpoint;
+
+  const body = customEndpoint
+    ? payload
+    : {
+        _subject: `[BEUNOW ${payload.type === 'demo-request' ? 'Demo Request' : 'Enquiry'}] ${payload.service || 'AI Workforce'} — ${payload.fullName}`,
+        _template: 'table',
+        _captcha: 'false',
+        _replyto: payload.email,
+        'Form Type': payload.type === 'demo-request' ? 'Book a Demo' : 'Contact Enquiry',
+        'Full Name': payload.fullName,
+        'Business / Company': payload.company || 'N/A',
+        Email: payload.email,
+        Phone: payload.phone,
+        'Service Interested In': payload.service,
+        ...(payload.preferredTime ? { 'Preferred Demo Window': payload.preferredTime } : {}),
+        Message: payload.message || 'N/A',
+        'Submitted At': payload.submittedAt,
+      };
+
+  try {
     const res = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(body),
     });
-    if (!res.ok) {
-      throw new Error('We could not send your enquiry right now. Please try emailing us directly.');
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === 'false' || data.success === false) {
+      throw new Error(data.message || 'Submission failed');
     }
     return { delivered: true };
+  } catch {
+    return { delivered: false, draftMailto: buildMailtoLink(payload) };
   }
-
-  // Simulated async delay so loading UX works cleanly before backend wiring
-  await new Promise((resolve) => setTimeout(resolve, 650));
-  return { delivered: false, draftMailto: buildMailtoLink(payload) };
 }
 
 function buildMailtoLink(payload) {
@@ -41,7 +64,7 @@ function buildMailtoLink(payload) {
       (payload.preferredTime ? `Preferred Demo Window: ${payload.preferredTime}\n` : '') +
       `\nMessage:\n${payload.message || 'Please share more details about BEUNOW AI agents.'}`
   );
-  return `mailto:${BRAND.email}?subject=${subject}&body=${body}`;
+  return `mailto:${BRAND.formRecipientEmail}?subject=${subject}&body=${body}`;
 }
 
 export default function EnquiryForm({
@@ -114,13 +137,13 @@ export default function EnquiryForm({
         setStatus({
           type: 'success',
           message:
-            'Thank you! Your request has been received by the BEUNOW team. We will get back to you shortly.',
+            'Thank you! Your request has been sent to our team. We will get back to you shortly.',
         });
       } else {
         setStatus({
-          type: 'success',
+          type: 'error',
           message:
-            'Your enquiry details are validated and ready. Because live backend delivery is not yet connected on this preview, click below to send it directly via your email app or call us.',
+            'We could not submit automatically from this network. Click below to send directly via your email app or call us.',
           mailto: result.draftMailto,
         });
       }
