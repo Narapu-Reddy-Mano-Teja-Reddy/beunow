@@ -679,33 +679,75 @@ export default function SmokeWindFooter({
             <label htmlFor="sm-email" className="sm-lab">
               Get updates when new AI agents launch.
             </label>
-            <div className={`sm-pill ${error ? 'is-err' : ''}`}>
-              <input
-                id="sm-email"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                placeholder="you@company.com"
-                value={value}
-                onChange={(e) => {
-                  setValue(e.target.value);
-                  if (error) setError('');
-                  if (done) setDone(false);
-                }}
-                aria-invalid={error ? true : undefined}
-                aria-describedby="sm-msg"
-                className="sm-in"
-              />
-              <button type="submit" className="sm-go" disabled={sending}>
-                {sending ? 'Sending...' : 'Subscribe'}
-              </button>
+            <div
+              className={`sm-pill ${error ? 'is-err' : ''} ${done ? 'is-done' : ''}`}
+              style={
+                done
+                  ? {
+                      borderColor: '#22c55e',
+                      background: 'rgba(34, 197, 94, 0.14)',
+                      justifyContent: 'space-between',
+                      paddingRight: 10,
+                    }
+                  : undefined
+              }
+            >
+              {done ? (
+                <>
+                  <span
+                    style={{
+                      color: '#bbf7d0',
+                      fontSize: 14,
+                      fontWeight: 600,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 8,
+                    }}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M5 13l4 4L19 7" />
+                    </svg>
+                    Thank you! You&apos;re subscribed.
+                  </span>
+                  <button
+                    type="button"
+                    className="sm-go"
+                    style={{ padding: '0 14px', height: 34, fontSize: 12.5 }}
+                    onClick={() => setDone(false)}
+                  >
+                    Done
+                  </button>
+                </>
+              ) : (
+                <>
+                  <input
+                    id="sm-email"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    placeholder="you@company.com"
+                    value={value}
+                    onChange={(e) => {
+                      setValue(e.target.value);
+                      if (error) setError('');
+                      if (done) setDone(false);
+                    }}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby="sm-msg"
+                    className="sm-in"
+                  />
+                  <button type="submit" className="sm-go" disabled={sending}>
+                    {sending ? 'Sending...' : 'Subscribe'}
+                  </button>
+                </>
+              )}
             </div>
             <p
               id="sm-msg"
               className={`sm-msg ${error ? 'is-err' : ''}`}
               role={error ? 'alert' : 'status'}
             >
-              {error || (done ? "You're subscribed — we'll notify you when new AI agents launch." : '')}
+              {error}
             </p>
           </form>
         </div>
