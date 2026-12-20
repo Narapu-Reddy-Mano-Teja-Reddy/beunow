@@ -562,7 +562,6 @@ p {
   position: absolute;
   top: calc(100% + 10px);
   left: 50%;
-  transform: translateX(-50%);
   width: 560px;
   max-width: calc(100vw - 32px);
   background: var(--white);
@@ -571,6 +570,17 @@ p {
   box-shadow: var(--shadow-lg);
   padding: 16px;
   z-index: 120;
+}
+
+/* Invisible hover bridge so moving the cursor downward across the 10px gap never closes the menu */
+.nav-dropdown::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  right: -12px;
+  top: -18px;
+  height: 18px;
+  background: transparent;
 }
 
 .nav-dropdown-sm {

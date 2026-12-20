@@ -13,6 +13,30 @@ export default function Navbar() {
   const [lastPath, setLastPath] = useState('');
   const location = useLocation();
   const navRef = useRef(null);
+  const closeTimerRef = useRef(null);
+
+  const cancelClose = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  const openDropdown = (name) => {
+    cancelClose();
+    setOpenMenu(name);
+  };
+
+  const scheduleClose = () => {
+    cancelClose();
+    closeTimerRef.current = setTimeout(() => {
+      setOpenMenu(null);
+    }, 240);
+  };
+
+  useEffect(() => {
+    return () => cancelClose();
+  }, []);
 
   if (lastPath !== location.pathname) {
     setLastPath(location.pathname);
@@ -32,8 +56,15 @@ export default function Navbar() {
         setOpenMenu(null);
       }
     };
+    const handleKey = (e) => {
+      if (e.key === 'Escape') setOpenMenu(null);
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
   }, []);
 
   useEffect(() => {
@@ -62,14 +93,14 @@ export default function Navbar() {
           {/* Product Dropdown */}
           <div
             className="nav-item"
-            onMouseEnter={() => setOpenMenu('product')}
-            onMouseLeave={() => setOpenMenu(null)}
+            onMouseEnter={() => openDropdown('product')}
+            onMouseLeave={scheduleClose}
           >
             <button
               type="button"
               className={`nav-link-shiny ${isProductActive ? 'active' : ''}`}
               aria-expanded={openMenu === 'product'}
-              onClick={() => setOpenMenu(openMenu === 'product' ? null : 'product')}
+              onClick={() => (openMenu === 'product' ? setOpenMenu(null) : openDropdown('product'))}
             >
               Product <ChevronDown size={14} />
             </button>
@@ -77,11 +108,13 @@ export default function Navbar() {
             <AnimatePresence>
               {openMenu === 'product' && (
                 <motion.div
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6 }}
+                  initial={{ opacity: 0, y: 6, x: '-50%' }}
+                  animate={{ opacity: 1, y: 0, x: '-50%' }}
+                  exit={{ opacity: 0, y: 4, x: '-50%' }}
                   transition={{ duration: 0.16 }}
                   className="nav-dropdown"
+                  onMouseEnter={cancelClose}
+                  onMouseLeave={scheduleClose}
                 >
                   <div className="nav-dropdown-grid">
                     {featuredProducts.map((item) => (
@@ -89,6 +122,7 @@ export default function Navbar() {
                         key={item.slug}
                         to={`/products/${item.slug}`}
                         className="dropdown-link"
+                        onClick={() => setOpenMenu(null)}
                       >
                         <span className="dropdown-icon">
                           <DynamicIcon name={item.icon} size={17} />
@@ -106,7 +140,7 @@ export default function Navbar() {
                     <span style={{ color: 'var(--ink-500)', fontSize: 12.5 }}>
                       14 specialized AI agents & automations
                     </span>
-                    <Link to="/products">
+                    <Link to="/products" onClick={() => setOpenMenu(null)}>
                       View all products <ArrowRight size={14} />
                     </Link>
                   </div>
@@ -118,14 +152,16 @@ export default function Navbar() {
           {/* Solutions Dropdown */}
           <div
             className="nav-item"
-            onMouseEnter={() => setOpenMenu('solutions')}
-            onMouseLeave={() => setOpenMenu(null)}
+            onMouseEnter={() => openDropdown('solutions')}
+            onMouseLeave={scheduleClose}
           >
             <button
               type="button"
               className={`nav-link-shiny ${isSolutionsActive ? 'active' : ''}`}
               aria-expanded={openMenu === 'solutions'}
-              onClick={() => setOpenMenu(openMenu === 'solutions' ? null : 'solutions')}
+              onClick={() =>
+                openMenu === 'solutions' ? setOpenMenu(null) : openDropdown('solutions')
+              }
             >
               Solutions <ChevronDown size={14} />
             </button>
@@ -133,11 +169,13 @@ export default function Navbar() {
             <AnimatePresence>
               {openMenu === 'solutions' && (
                 <motion.div
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6 }}
+                  initial={{ opacity: 0, y: 6, x: '-50%' }}
+                  animate={{ opacity: 1, y: 0, x: '-50%' }}
+                  exit={{ opacity: 0, y: 4, x: '-50%' }}
                   transition={{ duration: 0.16 }}
                   className="nav-dropdown nav-dropdown-sm"
+                  onMouseEnter={cancelClose}
+                  onMouseLeave={scheduleClose}
                 >
                   <div className="nav-dropdown-grid">
                     {featuredSolutions.map((sol) => (
@@ -145,6 +183,7 @@ export default function Navbar() {
                         key={sol.id}
                         to={`/solutions#${sol.id}`}
                         className="dropdown-link"
+                        onClick={() => setOpenMenu(null)}
                       >
                         <span className="dropdown-icon">
                           <DynamicIcon name={sol.icon} size={17} />
@@ -159,7 +198,7 @@ export default function Navbar() {
                     <span style={{ color: 'var(--ink-500)', fontSize: 12.5 }}>
                       Tailored by industry & team
                     </span>
-                    <Link to="/solutions">
+                    <Link to="/solutions" onClick={() => setOpenMenu(null)}>
                       All solutions <ArrowRight size={14} />
                     </Link>
                   </div>
