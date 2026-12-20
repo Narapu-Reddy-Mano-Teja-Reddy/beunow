@@ -576,35 +576,56 @@ export default function SmokeWindFooter({
     }
     setError('');
     setSending(true);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
     try {
-      const endpoint = import.meta.env.VITE_ENQUIRY_API_URL || BRAND.formEndpoint;
+      const customEndpoint = import.meta.env.VITE_ENQUIRY_API_URL;
+      const endpoint = customEndpoint || BRAND.formEndpoint;
+      const isAppsScript = Boolean(customEndpoint && customEndpoint.includes('script.google.com'));
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          _subject: `[BEUNOW Updates] New subscriber — ${cleaned}`,
-          _template: 'table',
-          _captcha: 'false',
-          _replyto: cleaned,
-          'Form Type': 'Footer Newsletter Subscription',
-          Email: cleaned,
-          'Submitted At': new Date().toISOString(),
-        }),
+        headers: isAppsScript
+          ? { 'Content-Type': 'text/plain;charset=utf-8' }
+          : {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+        body: JSON.stringify(
+          customEndpoint
+            ? {
+                type: 'newsletter',
+                email: cleaned,
+                submittedAt: new Date().toISOString(),
+              }
+            : {
+                _subject: `[BEUNOW Updates] New subscriber — ${cleaned}`,
+                _template: 'table',
+                _captcha: 'false',
+                _replyto: cleaned,
+                'Form Type': 'Footer Newsletter Subscription',
+                Email: cleaned,
+                'Submitted At': new Date().toISOString(),
+              }
+        ),
+        signal: controller.signal,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.success === 'false' || data.success === false) {
-        throw new Error('Could not subscribe right now.');
+        throw new Error(data.message || 'Could not subscribe right now.');
       }
       setDone(true);
       onSubscribe?.(cleaned);
       setValue('');
-    } catch {
-      setError(`Could not send automatically. Email ${BRAND.formRecipientEmail} directly.`);
+    } catch (err) {
+      const timedOut = err && err.name === 'AbortError';
+      setError(
+        timedOut
+          ? `Request timed out. Email ${BRAND.formRecipientEmail} directly.`
+          : `Could not send automatically. Email ${BRAND.formRecipientEmail} directly.`
+      );
       setDone(false);
     } finally {
+      clearTimeout(timer);
       setSending(false);
     }
   }

@@ -4,14 +4,17 @@ import { BRAND, SERVICE_OPTIONS } from '../data/siteData';
 import ShinyButton from './ui/shiny-button';
 
 /**
- * Sends every Contact & Book-a-Demo submission directly to
- * `tenspickofficial@gmail.com` via FormSubmit AJAX (or a custom backend if
- * `VITE_ENQUIRY_API_URL` is configured). Falls back to a prefilled mailto link
- * if the network request cannot complete.
+ * Sends every Contact & Book-a-Demo submission to `tenspickofficial@gmail.com`.
+ * - If `VITE_ENQUIRY_API_URL` is set (e.g. your own Google Apps Script /exec URL
+ *   or Node/Vercel API), it POSTs directly there. For Google Apps Script URLs it
+ *   uses `text/plain` to avoid browser CORS preflight blocks.
+ * - Otherwise it falls back to FormSubmit AJAX with a strict 10s timeout so the
+ *   button never hangs on "Preparing request...".
  */
 async function submitEnquiry(payload) {
   const customEndpoint = import.meta.env.VITE_ENQUIRY_API_URL;
   const endpoint = customEndpoint || BRAND.formEndpoint;
+  const isAppsScript = Boolean(customEndpoint && customEndpoint.includes('script.google.com'));
 
   const body = customEndpoint
     ? payload
@@ -31,40 +34,75 @@ async function submitEnquiry(payload) {
         'Submitted At': payload.submittedAt,
       };
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
+      headers: isAppsScript
+        ? { 'Content-Type': 'text/plain;charset=utf-8' }
+        : {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
       body: JSON.stringify(body),
+      signal: controller.signal,
     });
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.success === 'false' || data.success === false) {
-      throw new Error(data.message || 'Submission failed');
+      return {
+        delivered: false,
+        reason:
+          typeof data.message === 'string' && data.message.trim()
+            ? data.message.trim()
+            : 'The mail server did not confirm delivery.',
+        draftMailto: buildMailtoLink(payload),
+        whatsappUrl: buildWhatsAppLink(payload),
+      };
     }
     return { delivered: true };
-  } catch {
-    return { delivered: false, draftMailto: buildMailtoLink(payload) };
+  } catch (err) {
+    const timedOut = err && err.name === 'AbortError';
+    return {
+      delivered: false,
+      reason: timedOut
+        ? 'The mail server took too long to respond (request timed out after 10 seconds).'
+        : 'Could not reach the mail service from this browser or network.',
+      draftMailto: buildMailtoLink(payload),
+      whatsappUrl: buildWhatsAppLink(payload),
+    };
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+function buildPlainTextSummary(payload) {
+  return (
+    `Full Name: ${payload.fullName}\n` +
+    `Business / Company: ${payload.company || 'N/A'}\n` +
+    `Email: ${payload.email}\n` +
+    `Phone: ${payload.phone}\n` +
+    `Service Interested In: ${payload.service}\n` +
+    (payload.preferredTime ? `Preferred Demo Window: ${payload.preferredTime}\n` : '') +
+    `\nMessage:\n${payload.message || 'Please share more details about BEUNOW AI agents.'}`
+  );
 }
 
 function buildMailtoLink(payload) {
   const subject = encodeURIComponent(
     `[BEUNOW Enquiry] ${payload.service || 'AI Workforce'} — ${payload.fullName}`
   );
-  const body = encodeURIComponent(
-    `Full Name: ${payload.fullName}\n` +
-      `Business / Company: ${payload.company || 'N/A'}\n` +
-      `Email: ${payload.email}\n` +
-      `Phone: ${payload.phone}\n` +
-      `Service Interested In: ${payload.service}\n` +
-      (payload.preferredTime ? `Preferred Demo Window: ${payload.preferredTime}\n` : '') +
-      `\nMessage:\n${payload.message || 'Please share more details about BEUNOW AI agents.'}`
-  );
+  const body = encodeURIComponent(buildPlainTextSummary(payload));
   return `mailto:${BRAND.formRecipientEmail}?subject=${subject}&body=${body}`;
+}
+
+function buildWhatsAppLink(payload) {
+  const text = encodeURIComponent(
+    `Hi BEUNOW Team, I just submitted an enquiry:\n\n${buildPlainTextSummary(payload)}`
+  );
+  return `https://wa.me/917330863893?text=${text}`;
 }
 
 export default function EnquiryForm({
@@ -139,24 +177,23 @@ export default function EnquiryForm({
           message:
             'Thank you! Your request has been sent to our team. We will get back to you shortly.',
         });
+        setForm({
+          fullName: '',
+          company: '',
+          email: '',
+          phone: '',
+          service: defaultService || '',
+          preferredTime: '',
+          message: '',
+        });
       } else {
         setStatus({
           type: 'error',
-          message:
-            'We could not submit automatically from this network. Click below to send directly via your email app or call us.',
+          message: `${result.reason || 'We could not submit automatically right now.'} Send it in one click below:`,
           mailto: result.draftMailto,
+          whatsappUrl: result.whatsappUrl,
         });
       }
-
-      setForm({
-        fullName: '',
-        company: '',
-        email: '',
-        phone: '',
-        service: defaultService || '',
-        preferredTime: '',
-        message: '',
-      });
     } catch (err) {
       setStatus({
         type: 'error',
@@ -342,6 +379,16 @@ export default function EnquiryForm({
                   <a href={status.mailto} className="btn btn-primary btn-sm">
                     Send via Email App
                   </a>
+                  {status.whatsappUrl && (
+                    <a
+                      href={status.whatsappUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn btn-secondary btn-sm"
+                    >
+                      Send via WhatsApp
+                    </a>
+                  )}
                   <a href={BRAND.phoneHref} className="btn btn-secondary btn-sm">
                     Call {BRAND.phoneDisplay}
                   </a>

@@ -113,8 +113,12 @@
 }
 
 .shiny-cta:disabled {
-  opacity: 0.72;
+  opacity: 0.78;
   cursor: not-allowed;
+}
+
+.shiny-cta:disabled .shiny-cta-inner::before {
+  opacity: 0 !important;
 }
 
 /* Dots pattern */
@@ -169,6 +173,7 @@
   --size: calc(100% + 1.2rem);
   width: var(--size);
   height: var(--size);
+  border-radius: 360px;
   box-shadow: inset 0 -1ex 2rem 4px var(--shiny-cta-highlight);
   opacity: 0;
   transition: opacity var(--transition);
